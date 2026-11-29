@@ -1,6 +1,6 @@
 # DocCenter — Project Brief (for a fresh Claude Code session)
 
-> **Status:** Shipped and in rollout. Published release **v0.1.11** (signed, auto-updating).
+> **Status:** Shipped and in rollout. Published release **v0.1.15** (signed, auto-updating).
 > This file orients a new session. Companion docs: `STACK.md`, `BACKEND_SETUP.md`,
 > `RELEASING.md`, `DOCCENTER_FOR_AUTHORING.md`. Read those for detail.
 
@@ -8,7 +8,8 @@
 
 **DocCenter** — a Tauri 2 + React desktop app (Windows) for Menozzi IT Solutions to
 manage MITS documents (Runbooks, SOPs, Checklists, Client Guides, Scripts, Letters,
-Reference, Policies). Single product, shared by Michael + two techs.
+Reference, Policies). Single product, shared by Michael and one tech (two accounts; a third
+was removed 2026-11-19). `OPERATIONS.local.md` holds the current account list.
 
 Internal name/identifier stays `tech.menozzi.docmanager` and the DB file is
 `docmanager.db` — **do not rename these** (they'd orphan data). Display name is "DocCenter".
@@ -108,12 +109,16 @@ Tables: `documents` (unique on `rel_key`), `playbooks`, `playbook_members`, `run
 `OPERATIONS.local.md` beside this checkout (gitignored), not here. Releases are signed by
 a key held in GitHub Actions secrets; that file says where the local copy lives.
 
-## Rollout status / remaining (Michael's manual steps — written at v0.1.3, confirm what's done)
+## Rollout status / remaining (Michael's manual steps)
 
-1. Install **v0.1.3** on each machine (last manual install; auto-update after).
-2. Create Supabase logins for Michael + 2 techs; delete the development account (see `OPERATIONS.local.md`).
-3. Each person: sync the SharePoint library → Settings → Vault Folder → point at it → sign in.
-4. From the main machine: Settings → Account → "Migrate local library to cloud" once.
+Done: logins created, and the development account deleted 2026-11-19.
+
+Remaining:
+
+1. Install the current release on each machine (last manual install; auto-update after).
+2. Each person: sync the SharePoint library → Settings → Vault Folder → point at it → sign in.
+3. From the main machine: Settings → Account → "Migrate local library to cloud" once — **once,
+   from one machine only**; re-running it elsewhere after the first migration is the mistake to avoid.
 
 ## In progress
 
