@@ -1,6 +1,6 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
 import DocumentCard from './DocumentCard'
-import { reviewStatus, CATEGORY_MAP, getCategoryInfo, STATUSES } from '../data/categories'
+import { reviewStatus, CATEGORY_MAP, getCategoryInfo, STATUSES, isSpreadsheet } from '../data/categories'
 
 const SORT_OPTIONS = [
   { id: 'title-asc',   label: 'Title A–Z' },
@@ -85,6 +85,8 @@ export default function DocumentList({
       result = result.filter((d) => d.docxPath && !d.pdfPath)
     } else if (filterType === 'pdf') {
       result = result.filter((d) => d.pdfPath && !d.docxPath)
+    } else if (filterType === 'excel') {
+      result = result.filter((d) => isSpreadsheet(d.fileType))
     }
     if (filterReview) {
       result = result.filter((d) => {
@@ -289,6 +291,7 @@ export default function DocumentList({
               { id: 'paired', label: 'Paired (W+PDF)' },
               { id: 'word', label: 'Word only' },
               { id: 'pdf', label: 'PDF only' },
+              { id: 'excel', label: 'Excel' },
             ].map((o) => (
               <Chip key={o.id} active={filterType === o.id} onClick={() => setFilterType(o.id)}>
                 {o.label}

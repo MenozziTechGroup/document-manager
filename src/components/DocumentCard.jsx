@@ -1,4 +1,4 @@
-import { CATEGORY_MAP, STATUS_MAP, FILE_TYPE_INFO, DOMAIN_MAP, isScript, reviewStatus } from '../data/categories'
+import { CATEGORY_MAP, STATUS_MAP, FILE_TYPE_INFO, DOMAIN_MAP, isScript, isSpreadsheet, reviewStatus } from '../data/categories'
 
 function WordIcon() {
   return (
@@ -12,6 +12,14 @@ function PdfIcon() {
   return (
     <div className="w-10 h-12 rounded flex items-center justify-center text-white text-xs font-bold flex-shrink-0" style={{ background: '#dc2626' }}>
       PDF
+    </div>
+  )
+}
+
+function ExcelIcon() {
+  return (
+    <div className="w-10 h-12 rounded flex items-center justify-center text-white text-xs font-bold flex-shrink-0" style={{ background: '#217346' }}>
+      X
     </div>
   )
 }
@@ -42,7 +50,7 @@ export default function DocumentCard({ doc, selected, onClick, onToggleFavorite,
         boxShadow: selected ? '0 0 0 2px rgba(225,37,27,0.15)' : 'none',
       }}
     >
-      {isScript(doc.fileType) ? <ScriptIcon /> : doc.fileType === 'pdf' ? <PdfIcon /> : <WordIcon />}
+      {isScript(doc.fileType) ? <ScriptIcon /> : isSpreadsheet(doc.fileType) ? <ExcelIcon /> : doc.fileType === 'pdf' ? <PdfIcon /> : <WordIcon />}
 
       <div className="flex-1 min-w-0">
         <div className="flex items-start gap-1.5">

@@ -330,7 +330,8 @@ export default function App() {
       const files = await invoke('scan_vault', { path: target })
 
       // Pair .docx and .pdf files that share the same base name + category.
-      // Script files (.ps1 etc.) are single-file documents and handled separately.
+      // Scripts (.ps1 etc.) and spreadsheets (.xlsx/.xlsm) are single-file
+      // documents and handled separately.
       const pairMap = {}
       const scriptFiles = []
       for (const f of files) {

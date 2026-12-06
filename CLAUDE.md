@@ -1,6 +1,6 @@
 # DocCenter — Project Brief (for a fresh Claude Code session)
 
-> **Status:** Shipped and in rollout. Published release **v0.1.11** (signed, auto-updating).
+> **Status:** Shipped and in rollout. Published release **v0.1.16** (signed, auto-updating).
 > This file orients a new session. Companion docs: `STACK.md`, `BACKEND_SETUP.md`,
 > `RELEASING.md`, `DOCCENTER_FOR_AUTHORING.md`. Read those for detail.
 
@@ -8,7 +8,7 @@
 
 **DocCenter** — a Tauri 2 + React desktop app (Windows) for Menozzi IT Solutions to
 manage MITS documents (Runbooks, SOPs, Checklists, Client Guides, Scripts, Letters,
-Reference, Policies). Single product, shared by Michael + two techs.
+Reference, Policies, and Excel workbooks). Single product, shared by Michael + two techs.
 
 Internal name/identifier stays `tech.menozzi.docmanager` and the DB file is
 `docmanager.db` — **do not rename these** (they'd orphan data). Display name is "DocCenter".
@@ -44,11 +44,13 @@ Internal name/identifier stays `tech.menozzi.docmanager` and the DB file is
   DOMAINS (incl. `HR`), PHASES, AUDIENCES, helpers. `getCategoryInfo()` gives unknown folders a
   neutral default with **no type code**.
 - `src-tauri/src/lib.rs` — Rust: SQLite migrations (currently up to **v9**), and commands:
-  `scan_vault` (category = the file's **nearest parent folder name**, verbatim; max depth 3),
-  `paths_exist`,
-  `write_text_file`/`read_text_file`, `import_into_vault`, `convert_to_pdf` (Word COM via
-  PowerShell), `extract_docx_text`, `extract_pdf_text`, `read_docx_props` (DocBuilder custom
-  properties DocID/DocVersion/DocStatus + core title).
+  `scan_vault` (docx, pdf, xlsx/xlsm and script files; category = the file's **nearest parent
+  folder name**, verbatim; max depth 3; skips `~` temp files and DocCenter's own
+  `MITS_DocCenter_Inventory_*` exports), `paths_exist`,
+  `write_text_file`/`write_binary_file`/`read_text_file`, `import_into_vault`, `convert_to_pdf`
+  (Word COM via PowerShell), `extract_docx_text`, `extract_xlsx_text` (shared strings),
+  `extract_pdf_text`, `read_docx_props` (custom properties DocID/DocVersion/DocStatus + core
+  title; works on .xlsx too, which carry the same docProps parts).
 - `src/data/registry.js` — Doc ID Registry (Supabase, cloud-only): load, import from
   `IDX-IT-001_Registry.json`, `allocate_doc_id` RPC, retire/release, export in the same JSON shape.
   `src/data/docIds.js` — pure Doc ID rules (format, filename convention, `validateDocument`).
@@ -66,15 +68,17 @@ wins, never rolls back to an older version, archived stays archived; "Suggest" =
 number + 1 until the registry lands),
 review dates + reminders, version notes, source-chat links, favorites/recent, full-text search
 (docx + pdf), sort/filter, bulk ops, By Type/Domain/Client browse, Playbooks 2.0 (phases + runnable
-runs), Scripts as a type, metadata backup, missing-file relink, audit log, drag-drop, Ctrl+K,
+runs), Scripts as a type, Excel workbooks as single-file documents (v0.1.16; Doc ID/version/status
+from file properties, searchable, Excel filter), Doc ID Registry with Health tab and Excel inventory
+(v0.1.13–14), resizable sidebar (v0.1.15), metadata backup, missing-file relink, audit log, drag-drop, Ctrl+K,
 CSV export, shared Supabase backend with per-user login, in-app Help, and auto-update.
 
 ## Making changes & releasing (Claude handles git)
 
-- **Verify in the Vite browser preview** for JS/UI (cloud is testable in-browser too via the
-  Supabase JS client; sign in with the development account named in `OPERATIONS.local.md`,
-  which should be deleted before final rollout). Rust commands + migrations need a desktop
-  build to test.
+- **Verify in the Vite browser preview** for JS/UI that works signed out. The development
+  account was deleted 2026-11-19, so the signed-in app can't be driven in the preview (never use a
+  real account's password); test pure logic in `src/data/*.js` with node instead. Rust commands +
+  migrations need a desktop build to test (cargo isn't installed locally; GitHub Actions compiles).
 - **Categories are folder names, not a list.** Since v0.1.9 `scan_vault` derives a document's
   category from its **nearest parent folder** (verbatim, max depth 3), so any folder you add
   becomes a category with no code change (there is no longer a `category_map` in `lib.rs`). The
@@ -115,13 +119,14 @@ a key held in GitHub Actions secrets; that file says where the local copy lives.
 3. Each person: sync the SharePoint library → Settings → Vault Folder → point at it → sign in.
 4. From the main machine: Settings → Account → "Migrate local library to cloud" once.
 
-## In progress
+## Doc ID Registry (built) and what's next
 
-**Doc ID Registry** — v0.1.13 shipped the tables, import, Registry page, validation, Reserve next,
-Supersede → retire, and JSON export; v0.1.14 adds the Health tab (`src/data/health.js`) and the Excel
-workbook (`src/data/excelExport.js`, exceljs loaded on demand, saved via `write_binary_file`). Next:
-switch the IDX-IT-001 DocBuilder script to read DocCenter's export instead of its hardcoded lists,
-then add a unique constraint on `documents.doc_id` once the duplicates are cleaned up.
+v0.1.13 shipped the tables, import, Registry page, validation, Reserve next, Supersede → retire, and
+JSON export; v0.1.14 added the Health tab (`src/data/health.js`) and the Excel workbook
+(`src/data/excelExport.js`, exceljs loaded on demand, saved via `write_binary_file`). Since
+2026-11-22 the IDX-IT-001 DocBuilder source reads DocCenter's export (`IDX-IT-001_Registry.json`,
+written by Export for IDX-IT-001) and holds no registry data; the standards (1.8.0) and the skill say
+the same. **Next:** a unique constraint on `documents.doc_id` once Health shows no duplicate IDs.
 Registry status vocabulary: Reserved, Draft (in the library, still in development — never auto-flipped),
 Filed, Outside, Unlocated, Tool, Retired.
 Doc ID format is `TYPE-DOMAIN-NNN`; filenames are `[DOC-ID]_[Title_With_Underscores].docx`

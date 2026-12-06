@@ -36,9 +36,9 @@ fn scan_vault(path: String) -> Result<Vec<ScannedFile>, String> {
     return Err(format!("Path does not exist: {}", path));
   }
 
-  // Documents (.docx/.pdf) plus script files we treat as first-class items.
+  // Documents (.docx/.pdf), spreadsheets, and script files we treat as first-class items.
   let allowed_ext: &[&str] = &[
-    "docx", "pdf", "ps1", "psm1", "bat", "cmd", "sh", "py",
+    "docx", "pdf", "xlsx", "xlsm", "ps1", "psm1", "bat", "cmd", "sh", "py",
   ];
 
   let mut files: Vec<ScannedFile> = Vec::new();
@@ -68,8 +68,9 @@ fn scan_vault(path: String) -> Result<Vec<ScannedFile>, String> {
       None => continue,
     };
 
-    // Skip temp Word files
-    if file_name.starts_with('~') {
+    // Skip temp Word/Excel files, and DocCenter's own Excel exports (they default
+    // to the vault root and are reports, not documents)
+    if file_name.starts_with('~') || file_name.starts_with("MITS_DocCenter_Inventory_") {
       continue;
     }
 
@@ -251,6 +252,32 @@ fn extract_docx_text(path: String) -> Result<String, String> {
   Ok(unescape_xml(&out))
 }
 
+/// Extracts the text from an .xlsx/.xlsm for full-text search: every cell
+/// string lives once in xl/sharedStrings.xml (each <si> is one string). Cells
+/// holding numbers or inline strings are skipped — the words are what search needs.
+#[tauri::command]
+fn extract_xlsx_text(path: String) -> Result<String, String> {
+  use std::io::Read;
+  let file = fs::File::open(&path).map_err(|e| e.to_string())?;
+  let mut archive = zip::ZipArchive::new(file).map_err(|e| e.to_string())?;
+  let mut xml = String::new();
+  if let Ok(mut entry) = archive.by_name("xl/sharedStrings.xml") {
+    entry.read_to_string(&mut xml).map_err(|e| e.to_string())?;
+  }
+  let xml = xml.replace("</si>", "\n");
+  let mut out = String::with_capacity(xml.len());
+  let mut in_tag = false;
+  for c in xml.chars() {
+    match c {
+      '<' => in_tag = true,
+      '>' => in_tag = false,
+      _ if !in_tag => out.push(c),
+      _ => {}
+    }
+  }
+  Ok(unescape_xml(&out))
+}
+
 fn unescape_xml(s: &str) -> String {
   s.replace("&lt;", "<")
     .replace("&gt;", ">")
@@ -275,6 +302,8 @@ pub struct DocxProps {
 /// Reads the properties DocBuilder stamps into a .docx: the custom properties
 /// (DocID, DocVersion, DocStatus) from docProps/custom.xml and the title from
 /// docProps/core.xml. A file without these parts just returns them empty.
+/// .xlsx/.xlsm use the same docProps parts (standards §13 stamp_props), so this
+/// reads spreadsheets too.
 #[tauri::command]
 fn read_docx_props(path: String) -> Result<DocxProps, String> {
   use std::io::Read;
@@ -498,6 +527,7 @@ pub fn run() {
       convert_to_pdf,
       read_docx_props,
       extract_docx_text,
+      extract_xlsx_text,
       extract_pdf_text
     ])
     .setup(|app| {

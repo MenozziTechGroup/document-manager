@@ -1,7 +1,7 @@
 import { getDb, isTauri, lsGet, lsSet, rowToDoc, rowToGroup } from './db'
 import * as cloud from './cloud'
 import { useCloud } from './supabase'
-import { isScript } from './categories'
+import { isScript, isSpreadsheet } from './categories'
 import { buildFileMeta, fileMetaChanges, docIdFromFileName } from './fileMeta'
 
 const LS_DOCS = 'docmanager-docs-v1'
@@ -845,6 +845,11 @@ export async function readFileMeta(doc) {
       const text = await invoke('read_text_file', { path: doc.filePath })
       return buildFileMeta({ fileName: doc.fileName, text, script: true })
     }
+    if (isSpreadsheet(doc.fileType) && doc.filePath) {
+      // Properties only: a workbook has no cover table to parse
+      const props = await invoke('read_docx_props', { path: doc.filePath })
+      return buildFileMeta({ fileName: doc.fileName, props, text: '' })
+    }
   } catch { /* missing or unreadable file → nothing to apply */ }
   return null
 }
@@ -891,9 +896,14 @@ async function extractTextForDoc(d) {
   try {
     if (d.docxPath) return await invoke('extract_docx_text', { path: d.docxPath })
     if (d.pdfPath) return await invoke('extract_pdf_text', { path: d.pdfPath })
+    if (isSpreadsheet(d.fileType) && d.filePath) return await invoke('extract_xlsx_text', { path: d.filePath })
   } catch { /* unreadable file → no content */ }
   return ''
 }
+
+// Rows that have something to index: a .docx, a PDF, or a spreadsheet
+const INDEXABLE = "(docx_path != '' OR pdf_path != '' OR file_type IN ('xlsx', 'xlsm'))"
+const toIndexItem = (r) => ({ id: r.id, docxPath: r.docx_path, pdfPath: r.pdf_path, filePath: r.file_path, fileType: r.file_type })
 
 /** Store extracted content text for a document. */
 export async function setDocumentContent(id, text) {
@@ -909,12 +919,12 @@ export async function getUnindexedDocs() {
   if (!isTauri()) return []
   const db = await getDb()
   const rows = await db.select(
-    "SELECT id, docx_path, pdf_path FROM documents WHERE content_text = '' AND (docx_path != '' OR pdf_path != '')"
+    `SELECT id, docx_path, pdf_path, file_path, file_type FROM documents WHERE content_text = '' AND ${INDEXABLE}`
   )
-  return rows.map((r) => ({ id: r.id, docxPath: r.docx_path, pdfPath: r.pdf_path }))
+  return rows.map(toIndexItem)
 }
 
-/** Index a list of {id, docxPath, pdfPath}. Returns how many were indexed. */
+/** Index a list of {id, docxPath, pdfPath, filePath, fileType}. Returns how many were indexed. */
 export async function indexDocuments(list) {
   if (!isTauri()) return 0
   let count = 0
@@ -935,8 +945,8 @@ export async function indexMissing() {
 export async function reindexAll() {
   if (!isTauri()) return 0
   const db = await getDb()
-  const rows = await db.select("SELECT id, docx_path, pdf_path FROM documents WHERE docx_path != '' OR pdf_path != ''")
-  return indexDocuments(rows.map((r) => ({ id: r.id, docxPath: r.docx_path, pdfPath: r.pdf_path })))
+  const rows = await db.select(`SELECT id, docx_path, pdf_path, file_path, file_type FROM documents WHERE ${INDEXABLE}`)
+  return indexDocuments(rows.map(toIndexItem))
 }
 
 // ============================================================

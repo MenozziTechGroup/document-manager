@@ -79,6 +79,8 @@ export const STATUS_MAP = Object.fromEntries(STATUSES.map((s) => [s.id, s]))
 export const FILE_TYPE_INFO = {
   docx: { label: 'Word', color: '#2b579a', bg: '#dbeafe' },
   pdf:  { label: 'PDF',  color: '#dc2626', bg: '#fee2e2' },
+  xlsx: { label: 'Excel', color: '#217346', bg: '#dcfce7' },
+  xlsm: { label: 'Excel', color: '#217346', bg: '#dcfce7' },
   ps1:  { label: 'PowerShell', color: '#1f2937', bg: '#e5e7eb' },
   psm1: { label: 'PowerShell', color: '#1f2937', bg: '#e5e7eb' },
   bat:  { label: 'Batch', color: '#1f2937', bg: '#e5e7eb' },
@@ -95,10 +97,20 @@ export function isScript(fileType) {
   return SCRIPT_TYPES.includes((fileType ?? '').toLowerCase())
 }
 
+// Spreadsheets are single-file documents too (no PDF pairing). Their Doc ID,
+// version and status come from the same file properties Word documents carry.
+export const SPREADSHEET_TYPES = ['xlsx', 'xlsm']
+
+export function isSpreadsheet(fileType) {
+  return SPREADSHEET_TYPES.includes((fileType ?? '').toLowerCase())
+}
+
 // File-type options offered in the document modal's dropdown.
 export const FILE_TYPE_OPTIONS = [
   { value: 'docx', label: 'Word (.docx)' },
   { value: 'pdf',  label: 'PDF (.pdf)' },
+  { value: 'xlsx', label: 'Excel (.xlsx)' },
+  { value: 'xlsm', label: 'Excel with macros (.xlsm)' },
   { value: 'ps1',  label: 'PowerShell (.ps1)' },
   { value: 'psm1', label: 'PowerShell module (.psm1)' },
   { value: 'bat',  label: 'Batch (.bat)' },

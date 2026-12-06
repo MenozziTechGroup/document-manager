@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { isTauri } from '../data/db'
-import { CATEGORY_MAP, STATUS_MAP, DOMAIN_MAP, isScript, reviewStatus } from '../data/categories'
+import { CATEGORY_MAP, STATUS_MAP, DOMAIN_MAP, FILE_TYPE_INFO, isScript, reviewStatus } from '../data/categories'
 import { docIdFromFileName, fileNameIdMismatch } from '../data/fileMeta'
 
 async function openFile(filePath) {
@@ -301,7 +301,7 @@ export default function PreviewPane({
         </Row>
 
         <Row label="File type">
-          <span className="text-xs font-medium uppercase" style={{ color: doc.fileType === 'pdf' ? '#dc2626' : '#2b579a' }}>
+          <span className="text-xs font-medium uppercase" style={{ color: (FILE_TYPE_INFO[doc.fileType] ?? FILE_TYPE_INFO.docx).color }}>
             {doc.fileType}
           </span>
         </Row>

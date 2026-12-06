@@ -340,9 +340,10 @@ ${err.message ?? err}`)
                   const selected = await open({
                     multiple: false,
                     filters: [
-                      { name: 'Documents & Scripts', extensions: ['docx', 'pdf', 'ps1', 'psm1', 'bat', 'cmd', 'sh', 'py'] },
+                      { name: 'Documents, Spreadsheets & Scripts', extensions: ['docx', 'pdf', 'xlsx', 'xlsm', 'ps1', 'psm1', 'bat', 'cmd', 'sh', 'py'] },
                       { name: 'Word Documents', extensions: ['docx'] },
                       { name: 'PDF Files', extensions: ['pdf'] },
+                      { name: 'Excel Workbooks', extensions: ['xlsx', 'xlsm'] },
                       { name: 'Scripts', extensions: ['ps1', 'psm1', 'bat', 'cmd', 'sh', 'py'] },
                     ],
                   })

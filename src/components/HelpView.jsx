@@ -121,6 +121,12 @@ export default function HelpView() {
             PowerShell and other scripts are first-class. They show a dark terminal icon, an <strong>Open in Editor</strong>
             button (opens safely in an editor, never runs), and a <strong>Copy contents</strong> action to paste into a terminal.
           </Q>
+          <Q q="Spreadsheets">
+            Excel workbooks (.xlsx and .xlsm) in the library are documents too, with a green icon and an
+            <strong> Excel</strong> filter. Their Doc ID, version and status come from the workbook's file properties
+            (DocID, DocVersion, DocStatus), the same ones Word documents carry, and their text is searchable.
+            DocCenter's own Excel exports are ignored by the scan.
+          </Q>
         </Section>
 
         <Section title="Finding & organizing">
