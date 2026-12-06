@@ -860,8 +860,13 @@ export async function readFileMeta(doc) {
  */
 export async function applyFileMetadata(docs) {
   const applied = []
+  // Tags from files take the spelling of a tag the library already uses
+  const knownTags = await getTags().catch(() => [])
   for (const doc of docs) {
-    const changes = fileMetaChanges(doc, await readFileMeta(doc))
+    const changes = fileMetaChanges(doc, await readFileMeta(doc), knownTags)
+    if (changes.tags) {
+      for (const t of changes.tags) if (!knownTags.includes(t)) knownTags.push(t)
+    }
     if (!Object.keys(changes).length) continue
     if (useCloud()) await cloud.updateFileMeta(doc.id, changes)
     else await updateDocument({ ...doc, ...changes })

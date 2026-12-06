@@ -9,7 +9,7 @@ import {
   getRuns, getRun, startRun, toggleRunItem, setRunStatus, deleteRun,
   logEvent, applyFileMetadata, readFileMeta,
 } from './data/repo'
-import { describeChanges } from './data/fileMeta'
+import { describeChanges, missingDetails } from './data/fileMeta'
 import { reviewStatus, DOMAIN_MAP, applyRegistryDomains, todayLocal } from './data/categories'
 import { getRegistry, subscribeRegistry, recordDocIdUse, retireDocId } from './data/registry'
 import { isCloudConfigured, getSession, onAuthChange, signOut, currentUserEmail } from './data/supabase'
@@ -696,6 +696,9 @@ ${err.message ?? err}`)
 
   // ── Derived list for the center pane ──────────────────────
   const newDocIdSet = new Set(newDocIds)
+  // New documents still missing details (description, version notes, review date, tags).
+  // The banner counts these, so it clears itself once every new document is filled in.
+  const pendingNewDocs = docs.filter((d) => newDocIdSet.has(d.id) && missingDetails(d).length > 0)
   const displayDocs = (() => {
     if (searchResults !== null) return searchResults
     if (view === 'new-docs') return docs.filter((d) => newDocIdSet.has(d.id))
@@ -716,7 +719,11 @@ ${err.message ?? err}`)
 
   const listSubtitle = (() => {
     if (searchResults !== null) return `${searchResults.length} result${searchResults.length !== 1 ? 's' : ''} for "${searchQuery}"`
-    if (view === 'new-docs') return `${displayDocs.length} document${displayDocs.length !== 1 ? 's' : ''} added from last scan — click each to fill in details`
+    if (view === 'new-docs') {
+      return pendingNewDocs.length
+        ? `${pendingNewDocs.length} of ${displayDocs.length} still need details — click one to fill it in`
+        : `All ${displayDocs.length} new document${displayDocs.length !== 1 ? 's have' : ' has'} their details`
+    }
     if (view === 'client') return `${displayDocs.length} document${displayDocs.length !== 1 ? 's' : ''} for ${selectedClient}`
     if (view === 'domain') return `${displayDocs.length} document${displayDocs.length !== 1 ? 's' : ''} in this domain`
     return `${displayDocs.length} document${displayDocs.length !== 1 ? 's' : ''}`
@@ -817,10 +824,10 @@ ${err.message ?? err}`)
         )}
 
         {/* New documents banner */}
-        {newDocIds.length > 0 && (
+        {pendingNewDocs.length > 0 && view !== 'new-docs' && (
           <div className="flex items-center gap-3 px-4 py-2 flex-wrap" style={{ background: '#fffbeb', borderBottom: '1px solid #fde68a' }}>
             <span style={{ fontSize: 13, color: '#92400e' }}>
-              ✦ <strong>{newDocIds.length} new document{newDocIds.length !== 1 ? 's' : ''}</strong> added from last scan — fill in their details
+              ✦ <strong>{pendingNewDocs.length} new document{pendingNewDocs.length !== 1 ? 's' : ''}</strong> from the last scan still need{pendingNewDocs.length === 1 ? 's' : ''} details
             </span>
             <div className="ml-auto flex items-center gap-2">
               <button

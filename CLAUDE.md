@@ -1,6 +1,6 @@
 # DocCenter — Project Brief (for a fresh Claude Code session)
 
-> **Status:** Shipped and in rollout. Published release **v0.1.16** (signed, auto-updating).
+> **Status:** Shipped and in rollout. Published release **v0.1.17** (signed, auto-updating).
 > This file orients a new session. Companion docs: `STACK.md`, `BACKEND_SETUP.md`,
 > `RELEASING.md`, `DOCCENTER_FOR_AUTHORING.md`. Read those for detail.
 
@@ -49,15 +49,19 @@ Internal name/identifier stays `tech.menozzi.docmanager` and the DB file is
   `MITS_DocCenter_Inventory_*` exports), `paths_exist`,
   `write_text_file`/`write_binary_file`/`read_text_file`, `import_into_vault`, `convert_to_pdf`
   (Word COM via PowerShell), `extract_docx_text`, `extract_xlsx_text` (shared strings),
-  `extract_pdf_text`, `read_docx_props` (custom properties DocID/DocVersion/DocStatus + core
-  title; works on .xlsx too, which carry the same docProps parts).
+  `extract_pdf_text`, `read_docx_props` (all custom properties — DocID/DocVersion/DocStatus and the
+  detail properties DocSummary/DocTags/DocReviewBy/DocSource — plus core title and comments; works
+  on .xlsx too, which carry the same docProps parts).
 - `src/data/registry.js` — Doc ID Registry (Supabase, cloud-only): load, import from
   `IDX-IT-001_Registry.json`, `allocate_doc_id` RPC, retire/release, export in the same JSON shape.
   `src/data/docIds.js` — pure Doc ID rules (format, filename convention, `validateDocument`).
   `src/components/RegistryView.jsx` — the Registry page. **DocCenter is the registry's master copy**;
   the IDX-IT-001 DocBuilder script should build from DocCenter's export.
 - `src/data/fileMeta.js` — pure parsing of file-sourced metadata (properties → cover table /
-  script header → filename) and the rules for applying it (`fileMetaChanges`).
+  script header → filename) and the rules for applying it (`fileMetaChanges`). Since v0.1.17 it also
+  reads description, version notes (Comments), tags, review date and source link (standards 1.9.0
+  §9.3): they fill blank fields or replace them on a newer file version; tags are only added.
+  `missingDetails()` drives the New Documents banner, which clears once each new doc is filled in.
 
 ## Features (all built)
 
@@ -69,7 +73,8 @@ number + 1 until the registry lands),
 review dates + reminders, version notes, source-chat links, favorites/recent, full-text search
 (docx + pdf), sort/filter, bulk ops, By Type/Domain/Client browse, Playbooks 2.0 (phases + runnable
 runs), Scripts as a type, Excel workbooks as single-file documents (v0.1.16; Doc ID/version/status
-from file properties, searchable, Excel filter), Doc ID Registry with Health tab and Excel inventory
+from file properties, searchable, Excel filter), details (description, version notes, tags, review date, source link)
+read from file properties (v0.1.17), Doc ID Registry with Health tab and Excel inventory
 (v0.1.13–14), resizable sidebar (v0.1.15), metadata backup, missing-file relink, audit log, drag-drop, Ctrl+K,
 CSV export, shared Supabase backend with per-user login, in-app Help, and auto-update.
 

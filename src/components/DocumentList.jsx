@@ -1,5 +1,6 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
 import DocumentCard from './DocumentCard'
+import { missingDetails } from '../data/fileMeta'
 import { reviewStatus, CATEGORY_MAP, getCategoryInfo, STATUSES, isSpreadsheet } from '../data/categories'
 
 const SORT_OPTIONS = [
@@ -391,6 +392,7 @@ export default function DocumentList({
                   onClick={() => (selectMode ? toggleSelect(doc.id) : onEditDoc ? onEditDoc(doc) : onSelectDoc(doc))}
                   onToggleFavorite={selectMode ? undefined : onToggleFavorite}
                   isMissing={missingIds?.has(doc.id)}
+                  needs={onDismissNew ? missingDetails(doc) : undefined}
                 />
               </div>
             </div>

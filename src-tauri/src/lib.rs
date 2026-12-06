@@ -297,11 +297,14 @@ fn between<'a>(s: &'a str, start: &str, end: &str) -> Option<&'a str> {
 pub struct DocxProps {
   pub props: HashMap<String, String>,
   pub title: String,
+  /// Core "Comments" (dc:description): the newest revision-history change line.
+  pub description: String,
 }
 
-/// Reads the properties DocBuilder stamps into a .docx: the custom properties
-/// (DocID, DocVersion, DocStatus) from docProps/custom.xml and the title from
-/// docProps/core.xml. A file without these parts just returns them empty.
+/// Reads the properties DocBuilder stamps into a .docx: every custom property
+/// (DocID, DocVersion, DocStatus, DocSummary, DocTags, DocReviewBy, DocSource)
+/// from docProps/custom.xml, and the title and comments from docProps/core.xml.
+/// A file without these parts just returns them empty.
 /// .xlsx/.xlsm use the same docProps parts (standards §13 stamp_props), so this
 /// reads spreadsheets too.
 #[tauri::command]
@@ -330,7 +333,10 @@ fn read_docx_props(path: String) -> Result<DocxProps, String> {
     props.insert(name.to_string(), unescape_xml(value.trim()));
   }
   let title = between(&core, "<dc:title>", "</dc:title>").map(unescape_xml).unwrap_or_default();
-  Ok(DocxProps { props, title })
+  let description = between(&core, "<dc:description>", "</dc:description>")
+    .map(|s| unescape_xml(s.trim()))
+    .unwrap_or_default();
+  Ok(DocxProps { props, title, description })
 }
 
 /// Extracts plain text from a PDF for full-text search of PDF-only documents

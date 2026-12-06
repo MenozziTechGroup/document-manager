@@ -32,8 +32,23 @@ DocCenter generates it. Do not produce an index entry — DocCenter is the index
 - **Doc ID:** every controlled document has a stable ID in the form **`TYPE-DOMAIN-NNN`**
   (e.g. `SOP-MDM-003`). Reuse the established ID when revising; for a new doc, propose the
   next number in that type+domain series.
-- **Keep the changelog** at the end of the document. DocCenter has a **Version notes** field
-  where that changelog is pasted, so a concise, current changelog is valuable.
+- **Keep the changelog** at the end of the document. Its newest row is stamped into the file's
+  Comments property and becomes DocCenter's **Version notes**, so keep it concise and current.
+- **Stamp the details into the file** (standards §9.3) so a new document arrives filled in and
+  nobody types them into DocCenter:
+
+  | File property | DocCenter field | What to put |
+  |---|---|---|
+  | Comments | Version notes | Newest changelog row (`docProps()` uses it by default) |
+  | `DocSummary` | Description | One or two sentences on what the document is for |
+  | `DocTags` | Tags | Products/platforms it covers, `; `-separated; reuse existing tags |
+  | `DocReviewBy` | Review / expiry date | `YYYY-MM-DD` (`docProps()` defaults to a year after the effective date) |
+  | `DocSource` | Source chat link | `https://` link to the chat or project, only if you have it |
+
+  DocBuilder: `docProps(DOC_ID, title, DOC_VERSION, { status, summary, tags, source })`.
+  Spreadsheets: `stamp_props(..., summary=, tags=, review_by=, source=)`. Scripts: header lines
+  `# Description:`, `# Changes:`, `# Tags:`, `# Review By:`, `# Source:`. A value fills a blank
+  field and replaces it when the file's version is newer; tags are only ever added.
 
 ## Type codes (category)
 
@@ -90,7 +105,7 @@ repeatable job (e.g. client onboarding) — it is *not* a procedure itself.
 - Generating the read-only **PDF** from your Word master
 - Filing the document into the right **SharePoint folder**
 - The live **index**, full-text **search**, tags, **review-date** reminders, favorites
-- **Version notes** (from your changelog) and source-chat links
+- **Version notes, description, tags, review date and source link**, read from the file's properties
 - Sharing everything across the team and auto-updating itself
 
 ## Quick checklist for a finished document
@@ -100,4 +115,5 @@ repeatable job (e.g. client onboarding) — it is *not* a procedure itself.
 - [ ] Has a Doc ID in `TYPE-DOMAIN-NNN` form (reuse on revision)
 - [ ] Filename is descriptive, with `_vN.N` if versioned
 - [ ] Changelog at the end (becomes DocCenter's Version notes)
+- [ ] Summary and tags (and source link if known) stamped into the file's properties
 - [ ] Correct type (category) and domain in mind; audience set appropriately

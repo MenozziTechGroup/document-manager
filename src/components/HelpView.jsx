@@ -92,6 +92,23 @@ export default function HelpView() {
             document back, and archived documents stay archived. Use <strong>Reload from file</strong> on one document
             without a full sync. A warning shows when the filename's Doc ID differs from the document's.
           </Q>
+          <Q q="Description, version notes, review date, tags & source link from the file">
+            Files built to the house standards also carry their details in their properties: the summary
+            (<span style={{ fontFamily: 'monospace' }}>DocSummary</span>) becomes the <strong>Description</strong>, the
+            Comments field (the newest change line) becomes <strong>Version notes</strong>,{' '}
+            <span style={{ fontFamily: 'monospace' }}>DocReviewBy</span> the <strong>Review date</strong>,{' '}
+            <span style={{ fontFamily: 'monospace' }}>DocTags</span> the <strong>Tags</strong> and{' '}
+            <span style={{ fontFamily: 'monospace' }}>DocSource</span> the <strong>Source chat link</strong>. Scripts use
+            <span style={{ fontFamily: 'monospace' }}> # Description / # Changes / # Tags / # Review By / # Source</span> header
+            lines. These fill a blank field, and replace it when a newer version of the file arrives; otherwise what you
+            typed is kept. Tags are only added, never removed, and match the spelling of a tag you already have.
+          </Q>
+          <Q q="When does the “new documents” banner go away?">
+            After a sync, the banner counts new documents that still lack a <strong>Description</strong>,{' '}
+            <strong>Version notes</strong>, a <strong>Review date</strong> or at least one <strong>Tag</strong> (the source
+            link is optional). Each card in the New Documents list shows what it still needs; the banner clears itself
+            once every one is filled in, or click Dismiss. Only the Title is required to save.
+          </Q>
           <Q q="Doc ID Registry">
             The <strong>Doc ID Registry</strong> (sidebar) is the master list behind IDX-IT-001: type and domain codes,
             every ID ever issued, retired IDs, open registry issues and the folder map. In the document form,

@@ -56,7 +56,11 @@ export function parseCoverText(text) {
   }
 }
 
-/** Reads the "# Version: / # Updated:" header block at the top of a script. */
+/**
+ * Reads the header block at the top of a script: "# Version:", "# Updated:",
+ * and the optional "# Changes:", "# Description:", "# Tags:", "# Review By:",
+ * "# Source:" lines.
+ */
 export function parseScriptHeader(text) {
   const head = (text ?? '').split(/\r?\n/).slice(0, 40).join('\n')
   const field = (name) => {
@@ -68,7 +72,32 @@ export function parseScriptHeader(text) {
     docId: docIdFromFileName(field('Script')),
     version: VERSION_RE.test(version) ? version : '',
     effectiveDate: field('Updated'),
+    // "v1.2.0 — Adds X" → "Adds X"
+    changeNote: field('Changes').replace(/^v?\d+(\.\d+)*\s*[—–:-]+\s*/, ''),
+    summary: field('Description'),
+    tags: field('Tags'),
+    reviewBy: field('Review\\s*By'),
+    source: field('Source'),
   }
+}
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+
+/** "Hornet Security; M365, Keeper" → ['Hornet Security', 'M365', 'Keeper'] (deduped, case-insensitive). */
+export function parseTags(value) {
+  const seen = new Set()
+  const out = []
+  for (const raw of String(value ?? '').split(/[;,]/)) {
+    const t = raw.trim()
+    if (t && !seen.has(t.toLowerCase())) { seen.add(t.toLowerCase()); out.push(t) }
+  }
+  return out
+}
+
+/** Only web links are kept as a source: the field opens in the browser. */
+function cleanUrl(value) {
+  const s = String(value ?? '').trim()
+  return /^https?:\/\/\S+$/i.test(s) ? s : ''
 }
 
 /** Maps a file's DocStatus onto DocCenter's library status. */
@@ -83,19 +112,28 @@ export function statusFromFile(docStatus) {
  * Combines everything a file says about itself into one record. Each field
  * takes the most authoritative source available: document properties, then
  * the cover table / script header, then the filename.
- *   props: { props: {DocID, DocVersion, DocStatus, EffectiveDate?}, title } from read_docx_props (or null)
+ *   props: { props: {DocID, DocVersion, DocStatus, DocSummary, DocTags, DocReviewBy, DocSource, EffectiveDate?},
+ *            title, description } from read_docx_props (or null)
  *   text:  extracted document text or script source (or '')
+ * The descriptive fields (§9.3): Comments → changeNote, DocSummary → summary,
+ * DocTags → tags, DocReviewBy → reviewBy, DocSource → source.
  */
 export function buildFileMeta({ fileName, props, text, script }) {
   const p = props?.props ?? {}
   const body = script ? parseScriptHeader(text) : parseCoverText(text)
   const propId = (p.DocID ?? '').trim()
   const propVersion = (p.DocVersion ?? '').trim()
+  const reviewBy = ((p.DocReviewBy ?? '').trim() || body.reviewBy || '').trim()
   return {
     docId: (DOC_ID_RE.test(propId) ? propId : '') || body.docId || docIdFromFileName(fileName),
     version: (VERSION_RE.test(propVersion) ? propVersion : '') || body.version || versionFromFileName(fileName),
     effectiveDate: (p.EffectiveDate ?? '').trim() || body.effectiveDate,
     status: statusFromFile(p.DocStatus),
+    changeNote: (props?.description ?? '').trim() || body.changeNote || '',
+    summary: (p.DocSummary ?? '').trim() || body.summary || '',
+    tags: parseTags(p.DocTags || body.tags),
+    reviewBy: DATE_RE.test(reviewBy) ? reviewBy : '',
+    source: cleanUrl(p.DocSource || body.source),
   }
 }
 
@@ -119,8 +157,14 @@ export function compareVersions(a, b) {
  *  - an Archived document stays archived (superseding is a library decision);
  *  - a BLANK domain is filled from the Doc ID (SOP-MDM-003 → MDM); a domain
  *    someone set by hand is never overwritten.
+ * The descriptive fields (description, version notes, review date, source link)
+ * fill a BLANK field, and replace it when the file's version is NEWER than the
+ * library's (a new version brings its own summary, change note and review date).
+ * Otherwise what someone typed in DocCenter is kept. Tags are only ever added,
+ * never removed, and take the spelling of a tag DocCenter already has
+ * (knownTags), so "m365" in a file joins the existing "M365".
  */
-export function fileMetaChanges(doc, meta) {
+export function fileMetaChanges(doc, meta, knownTags = []) {
   if (!meta) return {}
   if (meta.version && doc.version && VERSION_RE.test(doc.version) && compareVersions(meta.version, doc.version) < 0) {
     return {}
@@ -132,15 +176,63 @@ export function fileMetaChanges(doc, meta) {
   if (meta.status && doc.status !== 'archived' && meta.status !== doc.status) changes.status = meta.status
   const domain = (changes.docId ?? doc.docId ?? '').split('-')[1]
   if (!doc.domain && domain && /^[A-Z]{2,4}-[A-Z0-9]{2,5}-\d{3}$/.test(changes.docId ?? doc.docId)) changes.domain = domain
+
+  const newer = !!(meta.version && doc.version && compareVersions(meta.version, doc.version) > 0)
+  const fill = (field, value) => {
+    if (value && value !== (doc[field] ?? '') && (!doc[field] || newer)) changes[field] = value
+  }
+  fill('description', meta.summary)
+  fill('versionNotes', meta.changeNote)
+  fill('reviewBy', meta.reviewBy)
+  fill('sourceUrl', meta.source)
+
+  if (meta.tags?.length) {
+    const current = doc.tags ?? []
+    const have = new Set(current.map((t) => t.toLowerCase()))
+    const spelling = new Map([...knownTags, ...current].map((t) => [t.toLowerCase(), t]))
+    const add = []
+    for (const t of meta.tags) {
+      const key = t.toLowerCase()
+      if (have.has(key)) continue
+      have.add(key)
+      add.push(spelling.get(key) ?? t)
+    }
+    if (add.length) changes.tags = [...current, ...add]
+  }
   return changes
 }
 
 /** One-line description of applied changes, for the audit log. */
 export function describeChanges(doc, changes) {
-  const label = { docId: 'Doc ID', version: 'version', effectiveDate: 'effective date', status: 'status', domain: 'domain' }
+  const label = {
+    docId: 'Doc ID', version: 'version', effectiveDate: 'effective date', status: 'status', domain: 'domain',
+    description: 'description', versionNotes: 'version notes', reviewBy: 'review date', sourceUrl: 'source link',
+  }
+  const short = (v) => (String(v).length > 60 ? `${String(v).slice(0, 57)}…` : v)
   return Object.entries(changes)
-    .map(([k, v]) => `${label[k]} ${doc[k] || '(blank)'} → ${v}`)
+    .map(([k, v]) => {
+      if (k === 'tags') {
+        const before = new Set((doc.tags ?? []).map((t) => t.toLowerCase()))
+        return `tags + ${v.filter((t) => !before.has(t.toLowerCase())).join(', ')}`
+      }
+      if (k === 'description' || k === 'versionNotes') return `${label[k]} set`
+      return `${label[k]} ${short(doc[k] || '(blank)')} → ${short(v)}`
+    })
     .join('; ')
+}
+
+/**
+ * What a document still needs before its details count as filled in: the
+ * fields the New Documents banner tracks. Source link is optional (not every
+ * document has a chat behind it), so it isn't listed.
+ */
+export function missingDetails(doc) {
+  const missing = []
+  if (!(doc.description ?? '').trim()) missing.push('Description')
+  if (!(doc.versionNotes ?? '').trim()) missing.push('Version notes')
+  if (!doc.reviewBy) missing.push('Review date')
+  if (!(doc.tags ?? []).length) missing.push('Tags')
+  return missing
 }
 
 /** True when the filename's Doc ID disagrees with the document's Doc ID. */

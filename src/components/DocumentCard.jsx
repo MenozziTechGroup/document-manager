@@ -34,7 +34,8 @@ function ScriptIcon() {
   )
 }
 
-export default function DocumentCard({ doc, selected, onClick, onToggleFavorite, isMissing }) {
+// needs: optional list of details still to fill in (New Documents view)
+export default function DocumentCard({ doc, selected, onClick, onToggleFavorite, isMissing, needs }) {
   const cat = CATEGORY_MAP[doc.category]
   const status = STATUS_MAP[doc.status] ?? STATUS_MAP.active
   const fileInfo = FILE_TYPE_INFO[doc.fileType] ?? FILE_TYPE_INFO.docx
@@ -100,6 +101,12 @@ export default function DocumentCard({ doc, selected, onClick, onToggleFavorite,
         {doc.description && (
           <div className="text-xs mt-0.5 line-clamp-2" style={{ color: '#6b7280' }}>
             {doc.description}
+          </div>
+        )}
+
+        {needs?.length > 0 && (
+          <div className="text-xs mt-1" style={{ color: '#b45309' }}>
+            Needs: {needs.join(', ')}
           </div>
         )}
 
