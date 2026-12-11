@@ -129,7 +129,9 @@ export default function HelpView() {
             DocCenter makes each PDF from its Word file. When a new .docx replaces the old one in SharePoint, the PDF
             beside it still shows the earlier version: the document's panel says so, and the registry's Health tab lists
             it. Click <strong>Update PDF</strong> and DocCenter rebuilds the PDF from the current .docx, replacing the old
-            one. There's no need to delete anything first.
+            one. There's no need to delete anything first. Every PDF DocCenter makes has bookmarks for the document's
+            headings (the outline or bookmarks panel in your PDF viewer), and links inside the document, such as the
+            handbook's contents and Back to contents links, stay clickable.
           </Q>
           <Q q="Registry health & the Excel inventory">
             The registry's <strong>Health</strong> tab lists where the registry and what's filed disagree: duplicate IDs,

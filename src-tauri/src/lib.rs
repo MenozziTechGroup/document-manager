@@ -218,7 +218,9 @@ $ok = $false
 for ($i = 0; $i -lt 6 -and -not $ok; $i++) {
   try {
     if ($null -eq $doc) { $doc = $w.Documents.Open('__SRC__', $false, $true) }
-    $doc.ExportAsFixedFormat('__DST__', 17)
+    # 17 = PDF. CreateBookmarks 1 = one PDF bookmark per Word heading, so the PDF
+    # has a clickable outline; links inside the document stay clickable.
+    $doc.ExportAsFixedFormat('__DST__', 17, $false, 0, 0, 1, 1, 0, $true, $true, 1, $true, $true, $false)
     $ok = $true
   } catch {
     Start-Sleep -Milliseconds 800
