@@ -368,6 +368,53 @@ fn extract_pdf_text(path: String) -> Result<String, String> {
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
+/// The MSI installer gives shortcuts an icon stored under
+/// C:\Windows\Installer\{ProductCode}\ProductIcon. Every update installs with a
+/// new product code and Windows deletes the old folder, so a taskbar or Start
+/// pin made from an earlier version loses its icon and shows a white rectangle.
+/// On each start, point the current user's DocCenter shortcuts (taskbar and
+/// Start pins, Start menu, desktop) at the icon inside app.exe, which never
+/// moves. Only shortcuts whose target is this exe and whose icon lives
+/// somewhere else are touched. Best effort: any failure is ignored.
+fn repair_shortcut_icons() {
+  #[cfg(windows)]
+  {
+    let exe = match std::env::current_exe() {
+      Ok(p) => p.to_string_lossy().trim_start_matches(r"\\?\").to_string(),
+      Err(_) => return,
+    };
+    let template = r#"
+$ErrorActionPreference = 'SilentlyContinue'
+$exe = '__EXE__'
+$sh = New-Object -ComObject WScript.Shell
+$pins = Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned'
+$lnks = @()
+$lnks += Get-ChildItem -LiteralPath $pins -Filter *.lnk -Recurse
+$lnks += Get-ChildItem -LiteralPath (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs') -Filter *.lnk -Recurse
+$lnks += Get-ChildItem -LiteralPath ([Environment]::GetFolderPath('Desktop')) -Filter *.lnk
+$changed = $false
+foreach ($f in $lnks) {
+  if ($null -eq $f) { continue }
+  $l = $sh.CreateShortcut($f.FullName)
+  if ($l.TargetPath -and ($l.TargetPath -ieq $exe)) {
+    $icon = ($l.IconLocation -split ',')[0]
+    if ($icon -and ($icon -ine $exe)) {
+      $l.IconLocation = "$exe,0"
+      $l.Save()
+      $changed = $true
+    }
+  }
+}
+if ($changed) { ie4uinit.exe -show }
+"#;
+    let script = template.replace("__EXE__", &exe.replace('\'', "''"));
+    let mut cmd = std::process::Command::new("powershell");
+    cmd.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", &script]);
+    cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
+    let _ = cmd.output();
+  }
+}
+
 pub fn run() {
   let migrations = vec![
     Migration {
@@ -559,6 +606,10 @@ pub fn run() {
       extract_pdf_text
     ])
     .setup(|app| {
+      // Keep pinned DocCenter icons from turning into a blank white rectangle
+      // after an update (background; never delays startup).
+      std::thread::spawn(repair_shortcut_icons);
+
       if cfg!(debug_assertions) {
         app.handle().plugin(
           tauri_plugin_log::Builder::default()
