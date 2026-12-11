@@ -566,7 +566,10 @@ function Issues({ registry, run, busy }) {
     <div className="space-y-2">
       <div className="flex justify-between items-center">
         <div className="text-xs" style={{ color: '#6b7280' }}>Registry decisions waiting on someone. Resolving one keeps it on record.</div>
-        <button onClick={() => setAdding(true)} className="text-xs px-3 py-1.5 rounded border" style={{ borderColor: '#d1d5db' }}>Add issue</button>
+        {!adding && (
+          <button onClick={() => setAdding(true)} disabled={busy} className="text-xs font-semibold px-3 py-1.5 rounded text-white flex-shrink-0"
+            style={{ background: 'var(--mits-red)' }}>+ Add issue</button>
+        )}
       </div>
       {adding && <IssueForm busy={busy} onCancel={() => setAdding(false)}
         onSubmit={(f) => run(async () => { await addIssue(f); setAdding(false) }, 'Issue added.')} />}

@@ -12,6 +12,7 @@ import {
 import { describeChanges, missingDetails } from './data/fileMeta'
 import { reviewStatus, DOMAIN_MAP, applyRegistryDomains, todayLocal } from './data/categories'
 import { getRegistry, subscribeRegistry, recordDocIdUse, retireDocId } from './data/registry'
+import { idsToRecordFromLibrary } from './data/health'
 import { isCloudConfigured, getSession, onAuthChange, signOut, currentUserEmail } from './data/supabase'
 import { setVaultRoot, subscribeChanges } from './data/cloud'
 import { checkForUpdate, installUpdate } from './data/updater'
@@ -385,10 +386,27 @@ export default function App() {
       const allDocs = await getDocuments()
       setDocs(allDocs)
       setSelectedDoc((cur) => (cur ? allDocs.find((d) => d.id === cur.id) ?? cur : cur))
+
+      // Keep the registry ledger in step with what's filed: record every Doc ID
+      // the library carries that the ledger hasn't marked Filed (as saving does).
+      let recorded = 0
+      try {
+        const reg = await getRegistry()
+        for (const { docId, title } of idsToRecordFromLibrary({ registry: reg, docs: allDocs })) {
+          try {
+            await recordDocIdUse(docId, title)
+            logEvent('Doc ID recorded from sync', `${docId} (${title})`)
+            recorded++
+          } catch { /* one bad row shouldn't stop the rest; Health still shows it */ }
+        }
+        if (recorded) reloadRegistry()
+      } catch { /* registry is an add-on; the sync itself succeeded */ }
+
       const parts = []
       if (added > 0) parts.push(`${added} new`)
       if (relinked > 0) parts.push(`${relinked} relinked`)
       if (fromFiles.length > 0) parts.push(`${fromFiles.length} updated from file`)
+      if (recorded > 0) parts.push(`${recorded} Doc ID${recorded === 1 ? '' : 's'} added to the registry`)
       setScanMessage(parts.length ? `Synced: ${parts.join(', ')}.` : 'Vault is up to date.')
       if (addedIds && addedIds.length > 0) setNewDocIds(addedIds)
       if (parts.length) logEvent('Vault synced', parts.join(', '))
@@ -404,7 +422,7 @@ export default function App() {
       setScanning(false)
       setTimeout(() => setScanMessage(''), 4000)
     }
-  }, [vaultPath])
+  }, [vaultPath, reloadRegistry])
 
   // ── Reload everything from the data layer (after a restore) ─
   const reloadData = useCallback(async () => {

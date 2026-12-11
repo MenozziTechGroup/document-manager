@@ -115,8 +115,15 @@ export default function HelpView() {
             <strong> Reserve next</strong> claims the next free number in that type and domain so nobody else gets it;
             release it from the registry if you don't use it. Saving checks the Doc ID: duplicates, retired IDs and
             unregistered codes are refused; a filename that doesn't follow DOC-ID_Title is only a warning. Superseding a
-            document with a new ID retires the old one. <strong>Export for IDX-IT-001</strong> writes the registry
+            document with a new ID retires the old one. <strong>Sync Vault</strong> records every filed document's ID
+            too: an ID the registry hasn't seen is added as Filed, and a Reserved, Unlocated or Outside entry whose
+            document is now in the library becomes Filed. <strong>Export for IDX-IT-001</strong> writes the registry
             JSON the IDX-IT-001 document is built from.
+          </Q>
+          <Q q="Open issues">
+            The registry's <strong>Open Issues</strong> tab holds Doc ID decisions waiting on someone (a reclassification,
+            a gap in a series). Use <strong>+ Add issue</strong> to record one, and <strong>Resolve</strong> to close it
+            with a note; resolved issues stay on record. Issues show on every signed-in machine as soon as they're added.
           </Q>
           <Q q="Registry health & the Excel inventory">
             The registry's <strong>Health</strong> tab lists where the registry and what's filed disagree: duplicate IDs,

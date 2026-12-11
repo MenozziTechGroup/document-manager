@@ -240,11 +240,12 @@ export function buildRegistryJson(registry, docs = []) {
   }
 }
 
-/** Realtime: cb() whenever the ledger or domain codes change. */
+/** Realtime: cb() whenever the ledger, domain codes or open issues change.
+ *  (registry_issues needs supabase/migrations/20261211_registry_issues_realtime.sql.) */
 export function subscribeRegistry(cb) {
   if (!supabase) return () => {}
   const ch = supabase.channel('doccenter-registry')
-  ;['doc_ids', 'doc_domains'].forEach((t) =>
+  ;['doc_ids', 'doc_domains', 'registry_issues'].forEach((t) =>
     ch.on('postgres_changes', { event: '*', schema: 'public', table: t }, () => cb(t))
   )
   ch.subscribe()

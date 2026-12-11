@@ -126,6 +126,33 @@ export function registryHealth({ registry, docs, missingIds = new Set(), now = n
   return checks.sort((a, b) => order[a.severity] - order[b.severity])
 }
 
+/**
+ * Doc IDs a vault sync should record in the ledger: the same two cases the
+ * Health tab offers one-click fixes for. An ID on a library document that the
+ * ledger has never seen (with an active type and domain code) is added as
+ * Filed, and a Reserved / Unlocated / Outside entry whose ID is now on a
+ * document becomes Filed. IDs with unregistered codes, Draft, Tool and Retired
+ * entries are left for a person (they show in Health).
+ * Returns [{ docId, title }], one per ID.
+ */
+export function idsToRecordFromLibrary({ registry, docs }) {
+  if (!registry) return []
+  const ledger = new Map((registry.ids ?? []).map((e) => [e.docId, e]))
+  const types = new Map((registry.types ?? []).map((t) => [t.code, t]))
+  const domains = new Map((registry.domains ?? []).map((d) => [d.code, d]))
+  const out = new Map()
+  for (const d of docs) {
+    const p = parseDocId(d.docId)
+    if (!p || out.has(d.docId)) continue
+    const e = ledger.get(d.docId)
+    const record = e
+      ? NOT_FILED_STATUSES.has(e.status)
+      : !!(types.get(p.type)?.active && domains.get(p.domain)?.active)
+    if (record) out.set(d.docId, { docId: d.docId, title: d.title })
+  }
+  return [...out.values()]
+}
+
 /** Totals by severity, for badges. */
 export function healthCounts(checks) {
   const c = { error: 0, warning: 0, info: 0 }

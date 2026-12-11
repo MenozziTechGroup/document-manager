@@ -131,7 +131,9 @@ JSON export; v0.1.14 added the Health tab (`src/data/health.js`) and the Excel w
 (`src/data/excelExport.js`, exceljs loaded on demand, saved via `write_binary_file`). Since
 2026-11-22 the IDX-IT-001 DocBuilder source reads DocCenter's export (`IDX-IT-001_Registry.json`,
 written by Export for IDX-IT-001) and holds no registry data; the standards (1.8.0) and the skill say
-the same. **Next:** a unique constraint on `documents.doc_id` once Health shows no duplicate IDs.
+the same. Since v0.1.18 Sync Vault records filed documents' IDs in the ledger (`idsToRecordFromLibrary` in
+`health.js`, the same cases as Health's one-click fixes) and open issues refresh live
+(`20261211_registry_issues_realtime.sql`). **Next:** a unique constraint on `documents.doc_id` once Health shows no duplicate IDs.
 Registry status vocabulary: Reserved, Draft (in the library, still in development — never auto-flipped),
 Filed, Outside, Unlocated, Tool, Retired.
 Doc ID format is `TYPE-DOMAIN-NNN`; filenames are `[DOC-ID]_[Title_With_Underscores].docx`
