@@ -263,6 +263,31 @@ export async function findMissingDocIds(docs) {
   return missing
 }
 
+/**
+ * IDs of documents whose PDF is older than their Word file: the .docx was
+ * replaced (e.g. a new approved version filed in SharePoint) but the PDF wasn't
+ * regenerated. A minute of slack covers DocCenter writing the PDF right after
+ * the .docx. Desktop only; the browser fallback returns an empty set.
+ */
+export async function findStalePdfIds(docs) {
+  if (!isTauri()) return new Set()
+  const pairs = docs.filter((d) => d.docxPath && d.pdfPath)
+  if (pairs.length === 0) return new Set()
+  const { invoke } = await import('@tauri-apps/api/core')
+  let times
+  try {
+    times = await invoke('modified_times', { paths: pairs.flatMap((d) => [d.docxPath, d.pdfPath]) })
+  } catch {
+    return new Set() // an older app build without the command
+  }
+  const stale = new Set()
+  pairs.forEach((d, i) => {
+    const docx = times[2 * i], pdf = times[2 * i + 1]
+    if (docx > 0 && pdf > 0 && docx - pdf > 60_000) stale.add(d.id)
+  })
+  return stale
+}
+
 // ============================================================
 // DOCUMENT GROUPS
 // ============================================================

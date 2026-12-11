@@ -125,6 +125,12 @@ export default function HelpView() {
             a gap in a series). Use <strong>+ Add issue</strong> to record one, and <strong>Resolve</strong> to close it
             with a note; resolved issues stay on record. Issues show on every signed-in machine as soon as they're added.
           </Q>
+          <Q q="Updating a PDF after a new version">
+            DocCenter makes each PDF from its Word file. When a new .docx replaces the old one in SharePoint, the PDF
+            beside it still shows the earlier version: the document's panel says so, and the registry's Health tab lists
+            it. Click <strong>Update PDF</strong> and DocCenter rebuilds the PDF from the current .docx, replacing the old
+            one. There's no need to delete anything first.
+          </Q>
           <Q q="Registry health & the Excel inventory">
             The registry's <strong>Health</strong> tab lists where the registry and what's filed disagree: duplicate IDs,
             retired IDs on live documents, IDs the registry never recorded, ledger entries with no document, files missing

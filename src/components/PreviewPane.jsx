@@ -52,7 +52,7 @@ function sharePointLink(localPath, vaultPath, baseUrl) {
 
 export default function PreviewPane({
   doc, groups, onEdit, onDelete, onAddToGroup,
-  onToggleFavorite, onOpened, onGeneratePdf, onSupersede, onPreviewPdf, onReloadFromFile, vaultPath, sharePointUrl, isMissing,
+  onToggleFavorite, onOpened, onGeneratePdf, onSupersede, onPreviewPdf, onReloadFromFile, vaultPath, sharePointUrl, isMissing, pdfStale = false,
 }) {
   const [copied, setCopied] = useState('')
 
@@ -144,6 +144,17 @@ export default function PreviewPane({
         </div>
 
         {/* Missing-file warning */}
+        {pdfStale && !isMissing && (
+          <div
+            className="flex items-center justify-between gap-2 mb-3 px-2.5 py-1.5 rounded text-xs"
+            style={{ background: '#fff7ed', color: '#c2410c', border: '1px solid #fed7aa' }}
+          >
+            <span>The PDF is older than the Word file, so it may show an earlier version.</span>
+            {onGeneratePdf && (
+              <button onClick={() => onGeneratePdf(doc)} className="font-semibold underline flex-shrink-0">Update PDF</button>
+            )}
+          </div>
+        )}
         {isMissing && (
           <div
             className="flex items-center gap-2 mb-3 px-2.5 py-1.5 rounded text-xs"
@@ -228,13 +239,13 @@ export default function PreviewPane({
               {copied === 'sp' ? '✓ Copied' : 'Copy SharePoint link'}
             </QuickAction>
           )}
-          {/* Offer to generate the paired PDF for a Word-only document */}
-          {doc.docxPath && !doc.pdfPath && onGeneratePdf && (
+          {/* Create the paired PDF, or rebuild it after the Word file changed */}
+          {doc.docxPath && onGeneratePdf && !isMissing && (
             <QuickAction onClick={() => onGeneratePdf(doc)}>
               <svg width="11" height="11" viewBox="0 0 11 11" fill="currentColor">
                 <path d="M2 1h4l3 3v6H2z" fill="none" stroke="currentColor" strokeWidth="1"/>
               </svg>
-              Create PDF
+              {doc.pdfPath ? 'Update PDF' : 'Create PDF'}
             </QuickAction>
           )}
           {doc.pdfPath && onPreviewPdf && (

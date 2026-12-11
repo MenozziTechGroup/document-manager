@@ -4,7 +4,7 @@ import {
   getDocuments, searchDocuments, createDocument, updateDocument, deleteDocument,
   syncScannedDocuments,
   getGroups, createGroup, updateGroup, deleteGroup, getSetting, setSetting,
-  getDocumentGroupIds, addToGroup, setFavorite, markOpened, findMissingDocIds, writeMetadataBackup,
+  getDocumentGroupIds, addToGroup, setFavorite, markOpened, findMissingDocIds, findStalePdfIds, writeMetadataBackup,
   importFileToVault, convertToPdf, indexMissing,
   getRuns, getRun, startRun, toggleRunItem, setRunStatus, deleteRun,
   logEvent, applyFileMetadata, readFileMeta,
@@ -45,6 +45,8 @@ export default function App() {
   const [vaultPath, setVaultPath] = useState(null) // null = not loaded yet
   const [sharePointUrl, setSharePointUrl] = useState('')
   const [missingIds, setMissingIds] = useState(new Set())
+  // Documents whose PDF is older than their Word file (desktop only)
+  const [stalePdfIds, setStalePdfIds] = useState(new Set())
   // Doc ID Registry (Supabase). null = not signed in, or the registry tables don't exist yet
   const [registry, setRegistry] = useState(null)
 
@@ -115,6 +117,7 @@ export default function App() {
         setRuns(allRuns)
         setView(savedVault || allDocs.length > 0 ? 'dashboard' : 'onboarding')
         findMissingDocIds(allDocs).then((ids) => { if (mounted) setMissingIds(ids) })
+        findStalePdfIds(allDocs).then((ids) => { if (mounted) setStalePdfIds(ids) })
         maybeNotifyReviews(allDocs)
         indexMissing().catch(() => {})
       } catch (err) {
@@ -413,6 +416,7 @@ export default function App() {
 
       // Refresh missing-file detection and auto-back up metadata (best effort)
       findMissingDocIds(allDocs).then(setMissingIds)
+      findStalePdfIds(allDocs).then(setStalePdfIds)
       writeMetadataBackup(target).catch(() => { /* backup is best-effort */ })
       // Build the full-text index for any newly added documents (background)
       indexMissing().catch(() => {})
@@ -430,6 +434,7 @@ export default function App() {
     setDocs(allDocs)
     setGroups(allGroups)
     findMissingDocIds(allDocs).then(setMissingIds)
+    findStalePdfIds(allDocs).then(setStalePdfIds)
   }, [])
 
   // ── Favorite toggle ────────────────────────────────────────
@@ -452,17 +457,20 @@ export default function App() {
     setSharePointUrl(url)
   }, [])
 
-  // ── Generate a PDF for a Word-only document ────────────────
+  // ── Generate (or regenerate) the PDF from the Word file ─────
   const handleGeneratePdf = useCallback(async (doc) => {
     if (!doc.docxPath) return
-    setScanMessage('Creating PDF copy…')
+    const updating = !!doc.pdfPath
+    setScanMessage(updating ? 'Updating PDF from the Word file…' : 'Creating PDF copy…')
     try {
       const pdf = await convertToPdf(doc.docxPath)
       const updatedDoc = { ...doc, pdfPath: pdf }
       await updateDocument(updatedDoc)
       setDocs((prev) => prev.map((d) => (d.id === doc.id ? updatedDoc : d)))
       setSelectedDoc((cur) => (cur && cur.id === doc.id ? updatedDoc : cur))
-      setScanMessage('PDF created.')
+      setStalePdfIds((prev) => { const n = new Set(prev); n.delete(doc.id); return n })
+      if (updating) logEvent('PDF updated', doc.title)
+      setScanMessage(updating ? 'PDF updated.' : 'PDF created.')
     } catch (err) {
       setScanMessage('')
       alert(`Could not create PDF:\n${err}`)
@@ -931,6 +939,7 @@ ${err.message ?? err}`)
                 onChanged={reloadRegistry}
                 vaultPath={vaultPath}
                 missingIds={missingIds}
+                stalePdfIds={stalePdfIds}
                 onOpenDoc={(id) => {
                   const d = docs.find((x) => x.id === id)
                   if (!d) return
@@ -1020,6 +1029,7 @@ ${err.message ?? err}`)
                   vaultPath={vaultPath}
                   sharePointUrl={sharePointUrl}
                   isMissing={selectedDoc ? missingIds.has(selectedDoc.id) : false}
+                  pdfStale={selectedDoc ? stalePdfIds.has(selectedDoc.id) : false}
                 />
               </div>
             </>

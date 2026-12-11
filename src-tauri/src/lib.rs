@@ -115,6 +115,27 @@ fn paths_exist(paths: Vec<String>) -> Vec<bool> {
     .collect()
 }
 
+/// Last-modified time of each path in milliseconds since the Unix epoch, or -1
+/// when the path is empty, missing or unreadable. Used to spot a PDF that is
+/// older than its Word file.
+#[tauri::command]
+fn modified_times(paths: Vec<String>) -> Vec<i64> {
+  paths
+    .iter()
+    .map(|p| {
+      if p.is_empty() {
+        return -1;
+      }
+      std::fs::metadata(p)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(-1)
+    })
+    .collect()
+}
+
 /// Writes UTF-8 text to a file, creating parent directories as needed.
 /// Used for the metadata JSON backup sidecar in the vault folder.
 #[tauri::command]
@@ -526,6 +547,7 @@ pub fn run() {
     .invoke_handler(tauri::generate_handler![
       scan_vault,
       paths_exist,
+      modified_times,
       write_text_file,
       write_binary_file,
       read_text_file,

@@ -33,7 +33,7 @@ const TABS = [
 
 const joinPath = (dir, name) => (dir ? `${dir.replace(/[\\/]$/, '')}${dir.includes('\\') ? '\\' : '/'}${name}` : name)
 
-export default function RegistryView({ registry, docs, onChanged, vaultPath, missingIds, onOpenDoc }) {
+export default function RegistryView({ registry, docs, onChanged, vaultPath, missingIds, stalePdfIds, onOpenDoc }) {
   const [tab, setTab] = useState('health')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState(null) // { text, error }
@@ -132,8 +132,8 @@ export default function RegistryView({ registry, docs, onChanged, vaultPath, mis
 
   const empty = !registry || registry.ids.length === 0
   const checks = useMemo(
-    () => (registry ? registryHealth({ registry, docs, missingIds }) : []),
-    [registry, docs, missingIds],
+    () => (registry ? registryHealth({ registry, docs, missingIds, stalePdfIds }) : []),
+    [registry, docs, missingIds, stalePdfIds],
   )
   const counts = healthCounts(checks)
 

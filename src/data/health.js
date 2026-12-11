@@ -19,7 +19,7 @@ const RESERVATION_STALE_DAYS = 14
  *   docRefId — a library document id the UI can open
  *   fix      — { label, kind, docId, status? } a one-click repair the UI can run
  */
-export function registryHealth({ registry, docs, missingIds = new Set(), now = new Date() }) {
+export function registryHealth({ registry, docs, missingIds = new Set(), stalePdfIds = new Set(), now = new Date() }) {
   const ledger = new Map((registry?.ids ?? []).map((e) => [e.docId, e]))
   const types = new Map((registry?.types ?? []).map((t) => [t.code, t]))
   const domains = new Map((registry?.domains ?? []).map((d) => [d.code, d]))
@@ -67,6 +67,10 @@ export function registryHealth({ registry, docs, missingIds = new Set(), now = n
   add('file-missing', 'error', 'File not found on this machine',
     'The library has a record but the file isn’t at its path in this machine’s synced folder. It may have been moved, renamed or deleted — or SharePoint hasn’t finished syncing here.',
     docs.filter((d) => missingIds.has(d.id)).map((d) => docItem(d, d.relKey || d.filePath)))
+
+  add('pdf-stale', 'warning', 'PDF is older than its Word file',
+    'The .docx was replaced (a new version filed) but its PDF wasn’t regenerated, so the PDF shows an earlier version. Open the document and click Update PDF.',
+    docs.filter((d) => stalePdfIds.has(d.id) && !missingIds.has(d.id)).map((d) => docItem(d, d.fileName)))
 
   // ── Warnings ──
   if (registry) {

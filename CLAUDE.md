@@ -46,7 +46,7 @@ Internal name/identifier stays `tech.menozzi.docmanager` and the DB file is
 - `src-tauri/src/lib.rs` — Rust: SQLite migrations (currently up to **v9**), and commands:
   `scan_vault` (docx, pdf, xlsx/xlsm and script files; category = the file's **nearest parent
   folder name**, verbatim; max depth 3; skips `~` temp files and DocCenter's own
-  `MITS_DocCenter_Inventory_*` exports), `paths_exist`,
+  `MITS_DocCenter_Inventory_*` exports), `paths_exist`, `modified_times` (stale-PDF check),
   `write_text_file`/`write_binary_file`/`read_text_file`, `import_into_vault`, `convert_to_pdf`
   (Word COM via PowerShell), `extract_docx_text`, `extract_xlsx_text` (shared strings),
   `extract_pdf_text`, `read_docx_props` (all custom properties — DocID/DocVersion/DocStatus and the
