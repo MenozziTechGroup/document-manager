@@ -260,7 +260,7 @@ export default function PreviewPane({
             </QuickAction>
           )}
           {onSupersede && (
-            <QuickAction onClick={() => onSupersede(doc)}>Supersede…</QuickAction>
+            <QuickAction onClick={() => onSupersede(doc)}>Replaces an older version…</QuickAction>
           )}
           {onReloadFromFile && !isMissing && (
             <QuickAction onClick={() => onReloadFromFile(doc)}>Reload from file</QuickAction>

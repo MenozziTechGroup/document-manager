@@ -146,8 +146,11 @@ export default function HelpView() {
             <strong> Source chat link</strong> lets you jump back to the Claude conversation that built it.
           </Q>
           <Q q="Superseding an old version">
-            When a new version replaces an older document, open the new one and use <strong>Supersede…</strong> to pick
-            the old doc — it gets archived and annotated automatically.
+            When a new document replaces an older one, open the <strong>new</strong> one and click
+            <strong> Replaces an older version…</strong>, then pick the old one. Before anything changes, DocCenter shows
+            which document will be archived (old) and which replaces it (current); <strong>Swap</strong> fixes a pick made the
+            wrong way round. The old document is archived with a note, and if its Doc ID differs, that ID is retired in the
+            registry. Files aren't touched.
           </Q>
           <Q q="Scripts">
             PowerShell and other scripts are first-class. They show a dark terminal icon, an <strong>Open in Editor</strong>

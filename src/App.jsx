@@ -610,8 +610,8 @@ export default function App() {
     logEvent('Bulk remove', `${ids.length} documents`)
   }
 
-  const handleSupersede = async (oldDoc) => {
-    const newDoc = supersedeFor
+  const handleSupersede = async (oldDoc, chosenNew) => {
+    const newDoc = chosenNew || supersedeFor
     if (!newDoc || !oldDoc) return
     const ref = newDoc.docId || newDoc.title
     const note = `Superseded by ${ref}${oldDoc.versionNotes ? `\n\n${oldDoc.versionNotes}` : ''}`
@@ -1067,6 +1067,7 @@ ${err.message ?? err}`)
         <SupersedeModal
           doc={supersedeFor}
           docs={docs}
+          registry={registry}
           onConfirm={handleSupersede}
           onClose={() => setSupersedeFor(null)}
         />
