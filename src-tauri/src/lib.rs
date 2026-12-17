@@ -207,14 +207,30 @@ fn convert_to_pdf(src: String) -> Result<String, String> {
   // silence dialogs, and retry because Word can reject calls while it's still
   // starting up (RPC_E_CALL_REJECTED). ExportAsFixedFormat is more reliable
   // for PDF than SaveAs.
+  //
+  // Every failure keeps Word's own message. Swallowing it made a locked PDF -
+  // the commonest cause by far - look like a Word fault, with nothing in the
+  // error to act on.
   let template = r#"
 $ErrorActionPreference = 'Stop'
 try { Unblock-File -LiteralPath '__SRC__' } catch {}
+# A PDF still open in a viewer cannot be overwritten. Word reports that as a
+# read-only save failure, which reads like a problem with the Word document, so
+# name the real cause here before Word is even started.
+if (Test-Path -LiteralPath '__DST__') {
+  try {
+    $probe = [System.IO.File]::Open('__DST__', 'Open', 'Write', 'None')
+    $probe.Close()
+  } catch {
+    throw 'The existing PDF cannot be replaced - it is open in another program, or marked read-only. Close any window showing it and try again.'
+  }
+}
 $w = New-Object -ComObject Word.Application
 $w.Visible = $false
 try { $w.DisplayAlerts = 0 } catch {}
 $doc = $null
 $ok = $false
+$last = ''
 for ($i = 0; $i -lt 6 -and -not $ok; $i++) {
   try {
     if ($null -eq $doc) { $doc = $w.Documents.Open('__SRC__', $false, $true) }
@@ -223,12 +239,18 @@ for ($i = 0; $i -lt 6 -and -not $ok; $i++) {
     $doc.ExportAsFixedFormat('__DST__', 17, $false, 0, 0, 1, 1, 0, $true, $true, 1, $true, $true, $false)
     $ok = $true
   } catch {
+    # Keep the reason. Word's message names the actual problem and the old code
+    # discarded it, leaving only a generic retry notice to work from.
+    $last = ($_.Exception.Message -replace '\s+', ' ').Trim()
     Start-Sleep -Milliseconds 800
   }
 }
 if ($null -ne $doc) { try { $doc.Close($false) } catch {} }
 try { $w.Quit() } catch {}
-if (-not $ok) { throw 'Word kept rejecting the conversion after several retries.' }
+if (-not $ok) {
+  if ($last.Length -gt 0) { throw ('Word could not write the PDF. ' + $last) }
+  throw 'Word kept rejecting the conversion after several retries.'
+}
 "#;
   let script = template.replace("__SRC__", &src_esc).replace("__DST__", &pdf_esc);
 
@@ -240,9 +262,33 @@ if (-not $ok) { throw 'Word kept rejecting the conversion after several retries.
   let output = cmd.output().map_err(|e| e.to_string())?;
   if !output.status.success() {
     let err = String::from_utf8_lossy(&output.stderr);
-    return Err(format!("Word conversion failed: {}", err.trim()));
+    return Err(format!("Word conversion failed: {}", first_error_line(&err)));
   }
   Ok(pdf)
+}
+
+/// PowerShell follows a thrown message with several lines of position detail
+/// (`At <file>:<line> char:<n>`, the offending source, `+ CategoryInfo`, and so
+/// on). None of that helps whoever is looking at the dialog, and it buries the
+/// one sentence that does, so keep the message and drop the apparatus.
+fn first_error_line(stderr: &str) -> String {
+  let mut out: Vec<&str> = Vec::new();
+  for line in stderr.lines() {
+    let t = line.trim();
+    if t.is_empty() {
+      if out.is_empty() { continue; }
+      break;
+    }
+    if t.starts_with("At ") || t.starts_with('+') || t.starts_with('~') {
+      break;
+    }
+    out.push(t);
+  }
+  if out.is_empty() {
+    stderr.trim().to_string()
+  } else {
+    out.join(" ")
+  }
 }
 
 /// Extracts the plain text from a .docx for full-text search. A .docx is a
